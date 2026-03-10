@@ -7,8 +7,8 @@ import {
   eliminarContactoPorId,
 } from "./api";
 import { APP_INFO } from "./config";
-import FormularioContacto from "./components/FormularioContacto";
-import ContactoCard from "./components/ContactoCard";
+import FormularioContacto from "./components/formularioContacto";
+import ContactoCard from "./components/contactoCard";
 
 function App() {
   const [contactos, setContactos] = useState([]);
