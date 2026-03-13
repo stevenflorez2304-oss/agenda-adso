@@ -1,5 +1,12 @@
+import { Routes, Route } from "react-router-dom";
 import { useEffect, useState } from "react";
-import Swal from 'sweetalert2'; // Se mantiene SweetAlert2
+import Swal from 'sweetalert2'; 
+
+import Login from "./pages/Login";
+import ProtectedRoute from "./components/ProtectedRoute";
+import FormularioContacto from "./components/FormularioContacto";
+import ContactoCard from "./components/ContactoCard";
+
 import {
   listarContactos,
   crearContacto,
@@ -7,10 +14,10 @@ import {
   eliminarContactoPorId,
 } from "./api";
 import { APP_INFO } from "./config";
-import FormularioContacto from "./components/formularioContacto";
-import ContactoCard from "./components/contactoCard";
+import { useAuth } from "./context/AuthContext";
 
 function App() {
+  // 1. ESTADOS
   const [contactos, setContactos] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
@@ -19,7 +26,10 @@ function App() {
   const [contactoEnEdicion, setContactoEnEdicion] = useState(null);
   const [vista, setVista] = useState("crear");
 
-  // Carga inicial
+  // Traemos la función para cerrar sesión
+  const { logout } = useAuth();
+
+  // 2. EFECTOS
   useEffect(() => {
     const cargarContactos = async () => {
       try {
@@ -37,7 +47,7 @@ function App() {
     cargarContactos();
   }, []);
 
-  // Crear contacto con SweetAlert2
+  // 3. FUNCIONES CRUD
   const onAgregarContacto = async (nuevoContacto) => {
     try {
       setError("");
@@ -50,7 +60,6 @@ function App() {
     }
   };
 
-  // Actualizar contacto
   const onActualizarContacto = async (contactoActualizado) => {
     try {
       setError("");
@@ -66,7 +75,6 @@ function App() {
     }
   };
 
-  // Eliminar contacto con el modal de confirmación del código antiguo
   const onEliminarContacto = async (id) => {
     const resultado = await Swal.fire({
       title: '¿Estás seguro?',
@@ -84,21 +92,18 @@ function App() {
         setError("");
         await eliminarContactoPorId(id);
         setContactos((prev) => prev.filter((c) => c.id !== id));
-        
-        // Mantener funcionalidad de limpiar edición si se elimina el que se edita
         if (contactoEnEdicion?.id === id) setContactoEnEdicion(null);
-
         Swal.fire('¡Eliminado!', 'El contacto ha sido borrado.', 'success');
-      } catch (error) {
+      } catch {
         Swal.fire('Error', 'No se pudo eliminar el contacto.', 'error');
       }
     }
   };
 
+  // 4. FUNCIONES DE UI
   const onEditarClick = (contacto) => {
     setContactoEnEdicion(contacto);
     setError("");
-    // Opcional: mover el foco al inicio para ver el formulario de edición
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -113,7 +118,6 @@ function App() {
     setBusqueda("");
   };
 
-  // Lógica de filtrado y ordenamiento (funcionalidad preservada)
   const contactosFiltrados = contactos.filter((c) => {
     const termino = busqueda.toLowerCase();
     return (
@@ -134,7 +138,8 @@ function App() {
   const estaEnVistaCrear = vista === "crear";
   const estaEnVistaContactos = vista === "contactos";
 
-  return (
+  // 5. INTERFAZ DEL DASHBOARD (Guardada en una variable normal, no es un subcomponente)
+  const dashboardUI = (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-950 to-slate-900">
       <header className="border-b border-slate-800 bg-slate-950/60 backdrop-blur">
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
@@ -145,16 +150,25 @@ function App() {
               <h1 className="text-sm md:text-base font-semibold text-slate-50">Agenda ADSO – ReactJS</h1>
             </div>
           </div>
-          <div className="text-right">
-            <p className="text-[10px] uppercase tracking-[0.25em] text-slate-400">SENA CTMA</p>
-            <p className="text-xs text-slate-200">Ficha {APP_INFO.ficha}</p>
+          
+          {/* Botón de cerrar sesión integrado con tu AuthContext */}
+          <div className="flex items-center gap-4">
+            <div className="text-right hidden sm:block">
+              <p className="text-[10px] uppercase tracking-[0.25em] text-slate-400">SENA CTMA</p>
+              <p className="text-xs text-slate-200">Ficha {APP_INFO.ficha}</p>
+            </div>
+            <button 
+              onClick={logout} 
+              className="bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 px-3 py-1.5 rounded-lg text-sm transition-colors"
+            >
+              Cerrar sesión
+            </button>
           </div>
         </div>
       </header>
 
       <main className="max-w-6xl mx-auto px-4 py-8 md:py-10 pb-14">
         <div className="grid gap-8 md:grid-cols-[1.6fr,1fr] items-start">
-          
           <div className="bg-white/95 rounded-3xl shadow-2xl border border-slate-100 px-6 py-7 md:px-8 md:py-8">
             <header className="mb-5 flex items-start justify-between gap-3">
               <div>
@@ -176,9 +190,9 @@ function App() {
                   type="button"
                   onClick={estaEnVistaCrear ? irAVerContactos : irACrearContacto}
                   className={`text-xs md:text-sm px-4 py-2 rounded-xl border transition-colors ${
-                    estaEnVistaCrear 
-                    ? "border-purple-200 text-purple-700 hover:bg-purple-50" 
-                    : "border-gray-200 text-gray-700 hover:bg-gray-100"
+                    estaEnVistaCrear
+                      ? "border-purple-200 text-purple-700 hover:bg-purple-50"
+                      : "border-gray-200 text-gray-700 hover:bg-gray-100"
                   }`}
                 >
                   {estaEnVistaCrear ? "Ver contactos" : "Volver a crear"}
@@ -267,10 +281,25 @@ function App() {
               </div>
             </div>
           </aside>
-
         </div>
       </main>
     </div>
+  );
+
+  // 6. RUTAS (Retorno principal del componente App)
+  return (
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route
+        path="/"
+        element={
+          <ProtectedRoute>
+            {/* Renderizamos la variable que contiene toda tu interfaz */}
+            {dashboardUI}
+          </ProtectedRoute>
+        }
+      />
+    </Routes>
   );
 }
 
